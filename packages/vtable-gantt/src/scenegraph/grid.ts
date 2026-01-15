@@ -20,6 +20,7 @@ export class Grid {
   horizontalLineGroup: Group;
   verticalBackgroundRectsGroup: Group;
   horizontalBackgroundRectsGroup: Group;
+  cellBackgroundRectsGroup: Group;
   allGridHeight: number;
   allGridWidth: number;
   _scene: Scenegraph;
@@ -46,8 +47,8 @@ export class Grid {
     });
     this.group.name = 'grid-container';
     scene.ganttGroup.addChild(this.group);
-    this.createVerticalBackgroundRects();
     this.createHorizontalBackgroundRects();
+    this.createCellBackgroundRects();
     this.createVerticalLines();
     this.createHorizontalLines();
     this.createTimeLineHeaderBottomLine();
@@ -296,6 +297,137 @@ export class Grid {
       }
     }
   }
+
+  createCellBackgroundRects() {
+    const cellBackgroundColor = this._scene._gantt.parsedOptions.grid.cellBackgroundColor;
+
+    // 没配置就不画
+    if (!cellBackgroundColor) {
+      return;
+    }
+
+    // 建一个 group 专门放背景 rect
+    const bgGroup = new Group({
+      x: 0,
+      y: 0,
+      width: this.allGridWidth,
+      height: this.allGridHeight
+    });
+    bgGroup.name = 'grid-cell-background';
+
+    this.cellBackgroundRectsGroup = bgGroup;
+    this.group.appendChild(bgGroup);
+
+    const rowCount = this.rowCount;
+
+    // 取第一层时间刻度（reverseSortedTimelineScales[0]）
+    const scale = this._scene._gantt.parsedOptions.reverseSortedTimelineScales[0];
+    const timelineDates = scale?.timelineDates ?? [];
+    const colCount = timelineDates.length;
+
+    const timelineColWidth: number = this._scene._gantt.parsedOptions.timelineColWidth;
+
+    let y = 0;
+
+    for (let r = 0; r < rowCount; r++) {
+      const rowHeight: number = this._scene._gantt.getRowHeightByIndex(r);
+
+      let x = 0;
+
+      for (let c = 0; c < colCount; c++) {
+        const cellStart: Date | undefined = timelineDates[c]?.startDate;
+        const cellEnd: Date | undefined = timelineDates[c]?.endDate;
+
+        // 没有时间范围就跳过
+        if (!cellStart || !cellEnd) {
+          x += timelineColWidth;
+          continue;
+        }
+
+        // 计算当前单元格的背景配置结果
+        const result =
+          typeof cellBackgroundColor === 'function'
+            ? cellBackgroundColor({
+                rowIndex: r,
+                colIndex: c,
+                date: cellStart,
+                ganttInstance: this._scene._gantt
+              })
+            : cellBackgroundColor[(r + c) % cellBackgroundColor.length];
+
+        // 没结果就跳过
+        if (!result) {
+          x += timelineColWidth;
+          continue;
+        }
+
+        // 统一转成数组处理：要么 [string]，要么 segments[]
+        const resultArray = Array.isArray(result) ? result : [result];
+
+        // 情况1：只有一个 string，整格纯色
+        if (resultArray.length === 1 && typeof resultArray[0] === 'string') {
+          const rect = createRect({
+            pickable: false,
+            fill: resultArray[0],
+            x,
+            y,
+            width: timelineColWidth,
+            height: rowHeight
+          });
+
+          bgGroup.appendChild(rect);
+          x += timelineColWidth;
+          continue;
+        }
+
+        // 情况2：分段着色（按时间切片映射到像素宽度）
+        const cs = cellStart.getTime();
+        const ce = cellEnd.getTime();
+        const total = ce - cs;
+
+        for (const seg of resultArray) {
+          if (!seg) {
+            continue;
+          }
+
+          const { startTime, endTime, color } = seg;
+          if (!startTime || !endTime || !color) {
+            continue;
+          }
+
+          const ss = startTime.getTime();
+          const se = endTime.getTime();
+
+          // 完全不相交就跳过
+          if (se <= cs || ss >= ce) {
+            continue;
+          }
+
+          // 将时间段裁剪到 [cs, ce]，映射到 [x, x+timelineColWidth]
+          const startOffset = (Math.max(ss, cs) - cs) / total;
+          const pixelStartX = x + startOffset * timelineColWidth;
+
+          const endOffset = (Math.min(se, ce) - cs) / total;
+          const pixelWidth = (endOffset - startOffset) * timelineColWidth;
+
+          const rect = createRect({
+            pickable: false,
+            fill: color,
+            x: pixelStartX,
+            y,
+            width: pixelWidth,
+            height: rowHeight
+          });
+
+          bgGroup.appendChild(rect);
+        }
+
+        x += timelineColWidth;
+      }
+
+      y += rowHeight;
+    }
+  }
   /** 重新创建网格线场景树结点 */
   refresh() {
     this.width = this._scene.ganttGroup.attribute.width;
@@ -324,12 +456,14 @@ export class Grid {
     this.horizontalLineGroup?.setAttribute('x', x);
     this.verticalBackgroundRectsGroup?.setAttribute('x', x);
     this.horizontalBackgroundRectsGroup?.setAttribute('x', x);
+    this.cellBackgroundRectsGroup?.setAttribute('x', x);
   }
   setY(y: number) {
     this.verticalLineGroup?.setAttribute('y', y);
     this.horizontalLineGroup?.setAttribute('y', y);
     this.verticalBackgroundRectsGroup?.setAttribute('y', y);
     this.horizontalBackgroundRectsGroup?.setAttribute('y', y);
+    this.cellBackgroundRectsGroup?.setAttribute('y', y);
   }
   resize() {
     this.width = this._scene.ganttGroup.attribute.width;

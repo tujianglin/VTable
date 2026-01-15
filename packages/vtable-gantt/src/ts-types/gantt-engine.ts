@@ -33,6 +33,15 @@ export interface IGrid {
   horizontalBackgroundColor?: string[] | ((args: GridHorizontalLineStyleArgumentType) => string);
   /** 需要按日期列设置不同背景色 */
   verticalBackgroundColor?: string[] | ((args: GridVerticalLineStyleArgumentType) => string);
+  cellBackgroundColor?:
+    | string[]
+    | ((args: GridCellStyleArgumentType) =>
+        | string
+        | {
+            color: string;
+            startTime: Date;
+            endTime: Date;
+          });
   /** 周末背景色 */
   weekendBackgroundColor?: string;
 
@@ -83,6 +92,7 @@ export interface GanttConstructorOptions {
      */
     zoomScale?: IZoomScale;
     scales: ITimelineScale[];
+    includeHourUnits?: IGrid['verticalLineDependenceOnTimeScale'][];
   };
 
   /** 任务条相关配置及样式 */
@@ -421,6 +431,13 @@ export type GridVerticalLineStyleArgumentType = {
 export type GridHorizontalLineStyleArgumentType = {
   /** 横线是第几条线 也代表了左侧表格的body行号 */
   index: number;
+  ganttInstance: Gantt;
+};
+
+export type GridCellStyleArgumentType = {
+  rowIndex: number;
+  colIndex: number;
+  date?: Date;
   ganttInstance: Gantt;
 };
 
