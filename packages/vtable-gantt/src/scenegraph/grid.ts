@@ -48,10 +48,10 @@ export class Grid {
     this.group.name = 'grid-container';
     scene.ganttGroup.addChild(this.group);
     this.createHorizontalBackgroundRects();
-    this.createCellBackgroundRects();
     this.createVerticalLines();
     this.createHorizontalLines();
     this.createTimeLineHeaderBottomLine();
+    this.createCellBackgroundRects();
   }
 
   createTimeLineHeaderBottomLine() {
@@ -319,14 +319,11 @@ export class Grid {
     this.group.appendChild(bgGroup);
 
     const rowCount = this.rowCount;
-
     // 取第一层时间刻度（reverseSortedTimelineScales[0]）
     const scale = this._scene._gantt.parsedOptions.reverseSortedTimelineScales[0];
     const timelineDates = scale?.timelineDates ?? [];
     const colCount = timelineDates.length;
-
     const timelineColWidth: number = this._scene._gantt.parsedOptions.timelineColWidth;
-
     let y = 0;
 
     for (let r = 0; r < rowCount; r++) {
@@ -343,7 +340,6 @@ export class Grid {
           x += timelineColWidth;
           continue;
         }
-
         // 计算当前单元格的背景配置结果
         const result =
           typeof cellBackgroundColor === 'function'
@@ -354,7 +350,6 @@ export class Grid {
                 ganttInstance: this._scene._gantt
               })
             : cellBackgroundColor[(r + c) % cellBackgroundColor.length];
-
         // 没结果就跳过
         if (!result) {
           x += timelineColWidth;
@@ -450,6 +445,7 @@ export class Grid {
     this.createVerticalLines();
     this.createHorizontalLines();
     this.createTimeLineHeaderBottomLine();
+    this.createCellBackgroundRects();
   }
   setX(x: number) {
     this.verticalLineGroup?.setAttribute('x', x);

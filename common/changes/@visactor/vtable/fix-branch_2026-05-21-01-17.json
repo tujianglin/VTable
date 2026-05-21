@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "feat: 为甘特图添加单元格背景色配置功能\n\n在 Grid 组件中新增 cellBackgroundColor 配置项，支持：\n- 数组配置：按单元格索引循环应用背景色\n- 函数配置：根据行索引、列索引、日期等动态返回背景色\n- 分段着色：支持在单个单元格内按时间段设置不同颜色\n\n新增 GridCellStyleArgumentType 类型定义，包含行索引、列索引、日期和甘特图实例等参数。\n\nCo-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>\n\n",
+      "type": "none",
+      "packageName": "@visactor/vtable"
+    }
+  ],
+  "packageName": "@visactor/vtable",
+  "email": "jianglin.tu@wimisoft.com"
+}
